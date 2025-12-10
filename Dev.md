@@ -149,3 +149,6 @@ public class Action1 extends BroadcastReceiver {
     }
 }
 ```
+
+---
+Resource: [p4a hook](https://github.com/ArtemSBulgakov/buildozer-action/issues/20) and [broadcast listener](https://github.com/Guhan-SenSam/Android-Notification-in-Python/tree/main/Action%20Buttons%20Notification)
