@@ -1,6 +1,6 @@
 Contains how to's
 
-Working broadcast Receiver
+# Broadcast Listener
 ## Register Listener
 
 ```ini
