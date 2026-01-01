@@ -1,14 +1,25 @@
 Contains how to's
 
-# How to Create Broadcast Listener Kivy
-## Register Listener
+# Create Broadcast Listener in kivy
+
+This enables you to use Buttons to choose actions without having to enter your app.
+
+## Point to needed files
 
 ```ini
 # buildozer.spec
 android.add_src = src
 p4a.hook = p4a/hook.py
+requirements = python3, kivy, pyjnius, android-notify>=1.60.6
 
 ```
+
+## Insert receiver to xml through p4a.hook
+
+- Change `package` variable with values in your `buildozer.spec` -> `"package.domain.package.name"`
+
+- Using actions `ACTION_STOP` and `ACTION_SKIP`, Note Actions can actually be named anything.
+
 
 ```py
 # p4a/hook.py
@@ -20,12 +31,15 @@ def after_apk_build(toolchain: ToolchainCL):
     old_manifest = manifest_file.read_text(encoding="utf-8")
 
     # Your custom receiver XML
-    receiver_xml = '''
-    <receiver android:name="org.laner.lan_ft.Action1"
+    package = "org.wally.waller"
+    receiver_name = "CarouselReceiver"
+    receiver_xml = f'''
+    <receiver android:name="{package}.{receiver_name}"
               android:enabled="true"
               android:exported="false">
         <intent-filter>
-            <action android:name="android.intent.action.BOOT_COMPLETED" />
+            <action android:name="ACTION_STOP" />
+            <action android:name="ACTION_SKIP" />
         </intent-filter>
     </receiver>
     '''
@@ -44,111 +58,42 @@ def after_apk_build(toolchain: ToolchainCL):
 ## Talk to listener from `py` file
 ```py
 
-def test101():
-    from jnius import autoclass, cast
-    from android import python_act
-
-    # Get current activity and context
-    mActivity = autoclass("org.kivy.android.PythonActivity").mActivity
-    context = mActivity.getApplicationContext()
-
-    # Autoclass necessary Java classes
-    RingtoneManager = autoclass("android.media.RingtoneManager")
-    Uri = autoclass("android.net.Uri")
-    AudioAttributesBuilder = autoclass("android.media.AudioAttributes$Builder")
-    AudioAttributes = autoclass("android.media.AudioAttributes")
-    AndroidString = autoclass("java.lang.String")
-    NotificationManager = autoclass("android.app.NotificationManager")
-    NotificationChannel = autoclass("android.app.NotificationChannel")
-    NotificationCompat = autoclass("androidx.core.app.NotificationCompat")
-    NotificationCompatBuilder = autoclass("androidx.core.app.NotificationCompat$Builder")
-    NotificationManagerCompat = autoclass("androidx.core.app.NotificationManagerCompat")
-    NotificationCompatActionBuilder = autoclass("androidx.core.app.NotificationCompat$Action$Builder")
-
-    func_from = getattr(NotificationManagerCompat, "from")
-    Intent = autoclass("android.content.Intent")
-    PendingIntent = autoclass("android.app.PendingIntent")
-
-    # Autoclass your own Java class
-    action1 = autoclass("org.laner.lan_ft.Action1")
-
-    # Variables
-    channel_id = "channel_id"
-    notification_id = 101
-    id = 1  # action id
-
-    # === CREATE CHANNEL ===
-    sound = cast(Uri, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION))
-    att = AudioAttributesBuilder()
-    att.setUsage(AudioAttributes.USAGE_NOTIFICATION)
-    att.setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-    att = cast(AudioAttributes, att.build())
-
-    name = cast("java.lang.CharSequence", AndroidString("Channel Name"))
-    description = AndroidString("Channel Description")
-    importance = NotificationManager.IMPORTANCE_HIGH
-
-    channel = NotificationChannel(channel_id, name, importance)
-    channel.setDescription(description)
-    channel.enableLights(True)
-    channel.enableVibration(True)
-    channel.setSound(sound, att)
-
-    notificationManager = context.getSystemService(NotificationManager)
-    notificationManager.createNotificationChannel(channel)
-
-    # === CREATE NOTIFICATION ===
-    builder = NotificationCompatBuilder(context, channel_id)
-    builder.setSmallIcon(context.getApplicationInfo().icon)
-    builder.setContentTitle(cast("java.lang.CharSequence", AndroidString("Notification Title")))
-    builder.setContentText(cast("java.lang.CharSequence", AndroidString("Notification Text")))
-    builder.setSound(sound)
-    builder.setPriority(NotificationCompat.PRIORITY_HIGH)
-    builder.setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-
-    # Intent for action button
-    intent = Intent(context, action1)
-    pendingintent = PendingIntent.getBroadcast(
-        context, id, intent, PendingIntent.FLAG_CANCEL_CURRENT | PendingIntent.FLAG_IMMUTABLE
-    )
-    title = cast("java.lang.CharSequence", AndroidString("Action 1"))
-		
-    action1_button = NotificationCompatActionBuilder(
-        id, title, pendingintent
-    ).build()
-    builder.addAction(action1_button)
-
-    # Send the notification
-    compatmanager = func_from(context)
-    compatmanager.notify(notification_id, builder.build())
+from android_notify import Notification
+notification = Notification(title="Reciver Notification")
+notification.addButton(text="Stop", receiver_name="CarouselReceiver", action="ACTION_STOP")
+notification.addButton(text="Skip", receiver_name="CarouselReceiver", action="ACTION_SKIP")
 ```
 
 
 ## Broadcast Listener
-```java
-// src/Action1.java
 
-package org.laner.lan_ft;
+- Change first line with values in your `buildozer.spec` -> `"package.domain.package.name"`
+-  This will show a toast when buttons are clicked
+
+```java
+// src/CarouselReceiver.java
+package org.wally.waller;
+
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
-import android.widget.Toast;
 import android.util.Log;
+import android.widget.Toast;
 
-public class Action1 extends BroadcastReceiver {
+public class CarouselReceiver extends BroadcastReceiver {
 
-    private static final String TAG = "Action1";
+    private static final String TAG = "CarouselReceiver";
 
     @Override
     public void onReceive(Context context, Intent intent) {
-        // Show a short popup on the screen
-        Toast.makeText(context, "Action1 triggered!", Toast.LENGTH_SHORT).show();
-
-        // Log a message to Logcat
-        Log.d(TAG, "BroadcastReceiver received an intent!");
+        String action = intent.getAction();
+        Toast.makeText(context, "Action received: " + action, Toast.LENGTH_LONG).show();
+        Log.d(TAG, "Received action: " + action);
+        
     }
 }
 ```
 
+### Working Sample App: [wallpaper carousel app](https://github.com/Fector101/wallpaper-carousel)
 ---
 Resource: [p4a hook](https://github.com/ArtemSBulgakov/buildozer-action/issues/20) and [broadcast listener](https://github.com/Guhan-SenSam/Android-Notification-in-Python/tree/main/Action%20Buttons%20Notification)
