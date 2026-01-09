@@ -97,3 +97,10 @@ public class CarouselReceiver extends BroadcastReceiver {
 ### Working Sample App: [wallpaper carousel app](https://github.com/Fector101/wallpaper-carousel)
 ---
 Resource: [p4a hook](https://github.com/ArtemSBulgakov/buildozer-action/issues/20) and [broadcast listener](https://github.com/Guhan-SenSam/Android-Notification-in-Python/tree/main/Action%20Buttons%20Notification)
+
+---
+
+# Using Create Broadcast Listener to Talk to Service
+
+
+
